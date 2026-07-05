@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aperture — demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg-950:#0c0b0a; --bg-900:#151312; --bg-800:#211e1c; --bg-700:#2e2a27; --bg-600:#433d38;
+    --amber:#e8a33d; --amber-dim:#b8721c; --crimson:#c2493f; --crimson-dim:#8a2e28; --paper:#f2ede4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg-950); color:var(--paper); font-family:'Inter',sans-serif;
+    background-image:
+      radial-gradient(ellipse 800px 500px at 10% -10%, rgba(232,163,61,0.08), transparent),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(194,73,63,0.08), transparent);
+    background-attachment:fixed; min-height:100vh;
+  }
+  .font-display{font-family:'Fraunces',serif;}
+  .font-mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit; text-decoration:none;}
+  button{font-family:inherit; cursor:pointer;}
+  input, textarea{ font-family:inherit; }
+
+  /* auth page */
+  .auth-wrap{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .auth-box{ width:100%; max-width:360px; }
+  .auth-logo{ display:flex; flex-direction:column; align-items:center; margin-bottom:28px; text-align:center; }
+  .auth-logo h1{ margin:12px 0 4px; font-size:30px; }
+  .auth-logo p{ margin:0; color:rgba(242,237,228,0.5); font-size:14px; }
+  .auth-tabs{ display:flex; background:var(--bg-800); border-radius:6px; padding:4px; margin-bottom:20px; }
+  .auth-tab{ flex:1; padding:9px; font-size:14px; border:none; background:transparent; border-radius:4px; color:rgba(242,237,228,0.6); }
+  .auth-tab.active{ background:var(--amber); color:var(--bg-950); font-weight:600; }
+  .auth-field{ width:100%; background:var(--bg-800); border:1px solid var(--bg-600); border-radius:6px; padding:11px 12px; font-size:14px; color:var(--paper); margin-bottom:10px; }
+  .auth-field::placeholder{ color:rgba(242,237,228,0.3); }
+  .auth-submit{ width:100%; padding:12px; border-radius:6px; border:none; background:linear-gradient(90deg, var(--amber), var(--crimson)); color:var(--bg-950); font-weight:700; font-size:14px; margin-top:4px; }
+  .auth-submit:hover{ opacity:.92; }
+  .auth-error{ color:var(--crimson); font-size:13px; margin:0 0 10px; }
+  .auth-hint{ font-size:12px; color:rgba(242,237,228,0.4); text-align:center; margin-top:16px; line-height:1.5; }
+  .auth-demo-btn{ width:100%; padding:9px; border-radius:6px; border:1px solid var(--bg-600); background:transparent; color:rgba(242,237,228,0.7); font-size:13px; margin-top:10px; }
+  .auth-demo-btn:hover{ border-color:var(--amber); color:var(--amber); }
+
+  /* layout */
+  .sidebar{
+    position:fixed; left:0; top:0; height:100%; width:220px; display:flex; flex-direction:column;
+    border-right:1px solid var(--bg-700); background:rgba(21,19,18,0.85); backdrop-filter:blur(6px);
+    padding:24px 16px; z-index:20;
+  }
+  .logo-row{display:flex; align-items:center; gap:8px; padding:0 8px; margin-bottom:32px;}
+  .nav-item{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:6px; font-size:14px;
+    color:rgba(242,237,228,0.7); background:transparent; border:none; width:100%; text-align:left; margin-bottom:4px;
+    transition: background .15s, color .15s;
+  }
+  .nav-item:hover{ background:var(--bg-800); color:var(--paper); }
+  .nav-item.active{ background:var(--bg-700); color:var(--amber); }
+  .upload-btn{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; margin-top:8px; border-radius:6px;
+    background:var(--amber); color:var(--bg-950); font-weight:600; font-size:14px; border:none;
+  }
+  .upload-btn:hover{ background:#f0b158; }
+  .sidebar-footer{ margin-top:auto; }
+  .profile-row{ display:flex; align-items:center; gap:10px; padding:8px; border-radius:6px; }
+  .profile-row:hover{ background:var(--bg-800); }
+  .logout-btn{ width:100%; text-align:left; background:none; border:none; padding:8px; font-size:13px; color:rgba(242,237,228,0.4); }
+  .logout-btn:hover{ color:var(--crimson); }
+  .avatar{
+    border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:600;
+    background:linear-gradient(135deg, var(--amber), var(--crimson)); color:var(--bg-950); flex-shrink:0;
+  }
+
+  /* mobile */
+  .topbar{ display:none; }
+  .bottombar{ display:none; }
+
+  main{ margin-left:220px; padding:24px 24px 64px; max-width:640px; }
+  main.wide{ max-width:760px; }
+
+  @media(max-width:768px){
+    .sidebar{ display:none; }
+    .topbar{ display:flex; align-items:center; justify-content:space-between; position:fixed; top:0; left:0; right:0; height:56px; padding:0 16px; background:rgba(21,19,18,0.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--bg-700); z-index:20; }
+    .bottombar{ display:flex; align-items:center; justify-content:space-around; position:fixed; bottom:0; left:0; right:0; height:64px; background:rgba(21,19,18,0.95); backdrop-filter:blur(6px); border-top:1px solid var(--bg-700); z-index:20; }
+    .bottombar button{ background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; color:rgba(242,237,228,0.6); }
+    .bottombar button.active{ color:var(--amber); }
+    main{ margin-left:0; padding:70px 14px 80px; max-width:100%; }
+  }
+
+  /* photo card */
+  .card{ background:var(--bg-800); border:1px solid var(--bg-700); border-radius:6px; overflow:hidden; margin-bottom:24px; animation:fadein .25s ease-out; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  .card-header{ display:flex; align-items:center; gap:10px; padding:12px 16px; background:none; border:none; width:100%; text-align:left; }
+  .card-header .meta{ min-width:0; }
+  .card-header .meta p{ margin:0; }
+  .name{ font-size:14px; font-weight:500; }
+  .handle{ font-size:12px; color:rgba(242,237,228,0.5); }
+  .sprocket{ height:10px; background:var(--bg-700); background-image:radial-gradient(circle, var(--bg-950) 2.5px, transparent 2.6px); background-size:16px 10px; background-position:6px center; }
+  .photo-btn{ display:block; width:100%; border:none; padding:0; background:var(--bg-700); }
+  .photo-btn img{ width:100%; max-height:520px; object-fit:cover; display:block; }
+  .card-body{ padding:12px 16px 16px; }
+  .reactions{ display:flex; gap:16px; margin-bottom:8px; }
+  .react-btn{ display:flex; align-items:center; gap:6px; background:none; border:none; font-size:14px; color:rgba(242,237,228,0.6); }
+  .react-btn.liked{ color:var(--crimson); }
+  .react-btn.disliked{ color:var(--amber); }
+  .react-btn:hover{ color:var(--paper); }
+  .caption{ font-size:14px; margin:0 0 10px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{ font-size:11px; padding:2px 8px; background:var(--bg-900); border-radius:4px; color:rgba(242,237,228,0.5); }
+
+  /* explore grid */
+  .grid{ column-count:2; column-gap:8px; }
+  @media(min-width:700px){ .grid{ column-count:4; } }
+  .tile{ position:relative; break-inside:avoid; margin-bottom:8px; border-radius:4px; overflow:hidden; display:block; width:100%; border:none; background:var(--bg-800); }
+  .tile img{ width:100%; display:block; }
+  .tile-overlay{ position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:space-between; padding:8px; background:rgba(12,11,10,0); opacity:0; transition:.15s; font-size:12px; }
+  .tile:hover .tile-overlay{ opacity:1; background:rgba(12,11,10,0.5); }
+
+  /* trending */
+  .hero{ position:relative; background:var(--bg-800); border:1px solid var(--bg-700); border-radius:6px; overflow:hidden; margin-bottom:32px; }
+  .hero-badge{ position:absolute; top:12px; left:12px; z-index:2; background:rgba(12,11,10,0.8); backdrop-filter:blur(4px); padding:6px 12px; border-radius:999px; font-size:13px; color:var(--amber); }
+  .hero img{ width:100%; max-height:440px; object-fit:cover; display:block; }
+  .runner-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  @media(min-width:700px){ .runner-grid{ grid-template-columns:repeat(3,1fr); } }
+  .runner{ position:relative; border-radius:4px; overflow:hidden; background:var(--bg-800); border:none; text-align:left; padding:0; }
+  .runner img{ width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+  .rank-badge{ position:absolute; top:8px; left:8px; background:rgba(12,11,10,0.8); padding:2px 8px; border-radius:4px; font-size:12px; }
+  .runner-overlay{ position:absolute; bottom:0; left:0; right:0; padding:8px; display:flex; justify-content:space-between; font-size:12px; background:linear-gradient(to top, rgba(12,11,10,0.9), transparent); }
+
+  /* profile */
+  .profile-card{ background:var(--bg-800); border:1px solid var(--bg-700); border-radius:6px; padding:20px; margin-bottom:24px; display:flex; gap:16px; align-items:flex-start; }
+  .profile-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .profile-tile{ position:relative; aspect-ratio:1; border-radius:4px; overflow:hidden; }
+  .profile-tile img{ width:100%; height:100%; object-fit:cover; }
+  .del-btn{ position:absolute; top:6px; right:6px; background:rgba(12,11,10,0.8); color:var(--crimson); border:none; border-radius:4px; padding:6px; opacity:0; transition:.15s; }
+  .profile-tile:hover .del-btn{ opacity:1; }
+  .edit-link{ background:none; border:none; color:rgba(242,237,228,0.4); font-size:13px; }
+  .edit-link:hover{ color:var(--amber); }
+
+  /* modal */
+  .overlay{ position:fixed; inset:0; background:rgba(12,11,10,0.85); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:16px; z-index:30; }
+  .modal{ background:var(--bg-900); border:1px solid var(--bg-700); border-radius:8px; width:100%; max-width:640px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; }
+  .modal-header{ display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--bg-700); }
+  .modal-body{ overflow-y:auto; padding:16px 20px; flex:1; }
+  .modal-footer{ display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-top:1px solid var(--bg-700); }
+  .close-x{ background:none; border:none; color:rgba(242,237,228,0.5); font-size:22px; line-height:1; }
+  .close-x:hover{ color:var(--paper); }
+
+  .dropzone{ border:2px dashed var(--bg-600); border-radius:6px; padding:32px; text-align:center; cursor:pointer; }
+  .dropzone:hover{ border-color:#5a534c; }
+  .upload-item{ display:flex; gap:12px; background:var(--bg-800); border:1px solid var(--bg-700); border-radius:6px; padding:12px; margin-bottom:12px; }
+  .upload-item img{ width:72px; height:72px; object-fit:cover; border-radius:4px; flex-shrink:0; }
+  .upload-fields{ flex:1; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .upload-fields input{ background:var(--bg-900); border:1px solid var(--bg-600); border-radius:4px; padding:6px 8px; font-size:12px; color:var(--paper); }
+  .upload-fields input.full{ grid-column:1 / -1; font-family:inherit; font-size:13px; }
+  .upload-fields input::placeholder{ color:rgba(242,237,228,0.3); }
+  .remove-x{ background:none; border:none; color:rgba(242,237,228,0.4); align-self:flex-start; font-size:18px; }
+  .remove-x:hover{ color:var(--crimson); }
+  .publish-btn{ background:var(--amber); color:var(--bg-950); font-weight:600; font-size:14px; padding:10px 18px; border:none; border-radius:6px; }
+  .publish-btn:disabled{ opacity:.4; cursor:default; }
+
+  .empty{ text-align:center; padding:60px 20px; color:rgba(242,237,228,0.5); }
+  .empty h2{ color:var(--paper); }
+
+  .page-title{ font-size:24px; margin:0 0 4px; }
+  .page-sub{ color:rgba(242,237,228,0.5); font-size:14px; margin:0 0 20px; }
+  .section-title{ font-size:18px; margin:24px 0 12px; color:rgba(242,237,228,0.8); }
+
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background:var(--bg-600); border-radius:99px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- in-memory "database" (resets on page reload — this is a demo, no server) ---------- */
+
+let users = [
+  { username:'shahrukh.khan', full_name:'Shahrukh Khan', email:'shahrukh@example.com', password:'demo1234', bio:'Landscape & street photographer. Chasing golden hour, one frame at a time.' },
+  { username:'aditi.verma', full_name:'Aditi Verma', email:'aditi@example.com', password:'demo1234', bio:'Portraits and city life.' },
+];
+
+let photos = [
+  mkPhoto('shahrukh.khan', 'Big Sur coastline, blue hour', 'Big Sur, California', 'Sony A7R V', '16-35mm f/2.8', 134, 3, 6, 'photo-1506905925346-21bda4d32df4'),
+  mkPhoto('shahrukh.khan', 'Aerial over the Torres del Paine range', 'Patagonia, Chile', 'DJI Mavic 3', 'Native 24mm', 91, 2, 20, 'photo-1547036967-23d11aacaee0'),
+  mkPhoto('shahrukh.khan', 'First light on the Rockies', 'Banff, Canada', 'Canon R5', '24-70mm f/2.8', 89, 4, 24, 'photo-1441974231531-c6227db76b6e'),
+  mkPhoto('shahrukh.khan', 'Fog rolling through the valley at dawn', 'Dolomites, Italy', 'Fujifilm X-T5', '56mm f/1.2', 76, 1, 15, 'photo-1518495973542-4542c06a5843'),
+  mkPhoto('aditi.verma', 'Tokyo crossing after the rain', 'Shibuya, Tokyo', 'Leica Q2', 'Fixed 28mm', 68, 5, 30, 'photo-1540959733332-eab4deabeeaf'),
+  mkPhoto('aditi.verma', 'Desert dunes at last light', 'Namib Desert', 'Nikon Z8', '70-200mm f/2.8', 61, 2, 42, 'photo-1509316785289-025f5b846b35'),
+  mkPhoto('shahrukh.khan', 'Old fishing boats, quiet harbor', 'Lofoten, Norway', 'Sony A7R V', '35mm f/1.4', 54, 0, 55, 'photo-1520250497591-112f2f40a3f4'),
+  mkPhoto('aditi.verma', 'Street portrait, morning market', 'Hoi An, Vietnam', 'Fujifilm X100V', 'Fixed 23mm', 43, 1, 60, 'photo-1519677100203-a0e668c92439'),
+];
+
+function mkPhoto(authorUsername, caption, location, camera, lens, likes, dislikes, hoursAgo, imgId){
+  return {
+    id: crypto.randomUUID(),
+    authorUsername,
+    caption, location, camera, lens,
+    likes_count: likes, dislikes_count: dislikes,
+    viewer_reaction: null,
+    created_at: new Date(Date.now() - hoursAgo*3600*1000).toISOString(),
+    image_url: `https://images.unsplash.com/${imgId}?w=900&q=80&auto=format&fit=crop`,
+  };
+}
+
+function getUser(username){ return users.find(u => u.username === username); }
+
+/* ---------- app state ---------- */
+
+let currentUser = null;
+let authMode = 'signup';
+let authError = '';
+let route = 'feed';
+let activePhoto = null;
+let uploadOpen = false;
+let uploadItems = [];
+let viewedUsername = null;
+let profileEditing = false;
+
+/* ---------- helpers ---------- */
+
+function timeAgo(iso){
+  const diff = (Date.now() - new Date(iso).getTime())/1000;
+  if(diff < 60) return 'just now';
+  if(diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if(diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+function icon(name, cls, filled){
+  const s = 'width="18" height="18" viewBox="0 0 24 24" fill="' + (filled?'currentColor':'none') + '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+  const paths = {
+    feed:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+    explore:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-4.5 1.5L9 15l4.5-1.5L15 9z"/>',
+    trending:'<path d="M3 17l6-6 4 4 8-8M21 7v6M21 7h-6"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    heart:'<path d="M12 20s-7-4.35-9.5-8.5C.5 8 2 4.5 5.5 4a5 5 0 0 1 6.5 2 5 5 0 0 1 6.5-2c3.5.5 5 4 3 7.5C19 15.65 12 20 12 20z"/>',
+    down:'<path d="M7 14V4M7 14l-3 0a2 2 0 0 1-2-2.5l1.5-6A2 2 0 0 1 5.5 4H16a2 2 0 0 1 2 1.6L19.5 13a2 2 0 0 1-2 2.4H14v3a2 2 0 0 1-3.6 1.2L7 14z"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/>',
+  };
+  return `<svg ${s} class="${cls||''}">${paths[name]}</svg>`;
+}
+
+function avatarHtml(user, size){
+  const initial = (user.full_name || user.username || '?').charAt(0).toUpperCase();
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size*0.4}px">${initial}</div>`;
+}
+
+/* ---------- auth ---------- */
+
+function setAuthMode(mode){ authMode = mode; authError=''; render(); }
+
+function handleAuthSubmit(e){
+  e.preventDefault();
+  const f = e.target;
+  authError = '';
+
+  if(authMode === 'signup'){
+    const username = f.username.value.trim();
+    const full_name = f.full_name.value.trim();
+    const email = f.email.value.trim();
+    const password = f.password.value;
+
+    if(!/^[a-zA-Z0-9_.]{3,20}$/.test(username)){
+      authError = 'Username must be 3-20 characters: letters, numbers, underscore, or dot.'; render(); return;
+    }
+    if(password.length < 6){
+      authError = 'Password must be at least 6 characters.'; render(); return;
+    }
+    if(users.some(u => u.username === username || u.email === email)){
+      authError = 'That username or email is already taken.'; render(); return;
+    }
+    const user = { username, full_name: full_name || username, email, password, bio:'' };
+    users.push(user);
+    currentUser = user;
+  } else {
+    const idValue = f.emailOrUsername.value.trim();
+    const password = f.password.value;
+    const user = users.find(u => (u.username === idValue || u.email === idValue) && u.password === password);
+    if(!user){ authError = 'Incorrect email/username or password.'; render(); return; }
+    currentUser = user;
+  }
+
+  route = 'feed';
+  render();
+}
+
+function quickDemoLogin(){
+  currentUser = getUser('shahrukh.khan');
+  route = 'feed';
+  render();
+}
+
+function logout(){
+  currentUser = null;
+  authMode = 'login';
+  render();
+}
+
+function renderAuth(){
+  return `
+    <div class="auth-wrap">
+      <div class="auth-box">
+        <div class="auth-logo">
+          <svg width="44" height="44" viewBox="0 0 26 26" fill="none">
+            <circle cx="13" cy="13" r="12" stroke="#e8a33d" stroke-width="1.5"/>
+            <path d="M13 4 L13 13 L20 17" stroke="#e8a33d" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="13" cy="13" r="3" fill="#c2493f"/>
+          </svg>
+          <h1 class="font-display">Aperture</h1>
+          <p>Where photographers share their best work.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button class="auth-tab ${authMode==='signup'?'active':''}" onclick="setAuthMode('signup')">Create account</button>
+          <button class="auth-tab ${authMode==='login'?'active':''}" onclick="setAuthMode('login')">Sign in</button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)">
+          ${authMode==='signup' ? `
+            <input class="auth-field" name="username" placeholder="Username" required />
+            <input class="auth-field" name="full_name" placeholder="Full name (optional)" />
+            <input class="auth-field" name="email" type="email" placeholder="Email" required />
+            <input class="auth-field" name="password" type="password" placeholder="Password (6+ characters)" required />
+          ` : `
+            <input class="auth-field" name="emailOrUsername" placeholder="Email or username" required />
+            <input class="auth-field" name="password" type="password" placeholder="Password" required />
+          `}
+          ${authError ? `<p class="auth-error">${authError}</p>` : ''}
+          <button type="submit" class="auth-submit">${authMode==='signup' ? 'Create account' : 'Sign in'}</button>
+        </form>
+
+        <button class="auth-demo-btn" onclick="quickDemoLogin()">Skip — view as demo user @shahrukh.khan</button>
+        <p class="auth-hint">This demo runs only in your browser. Accounts you create here aren't saved anywhere and disappear if you reload the page — sign up with anything, it's just to try the flow.</p>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- reactions ---------- */
+
+function react(id, type){
+  const p = photos.find(p => p.id === id);
+  if(!p || !currentUser) return;
+  if(p.viewer_reaction === type){
+    p[type + 's_count']--;
+    p.viewer_reaction = null;
+  } else {
+    if(p.viewer_reaction){ p[p.viewer_reaction + 's_count']--; }
+    p[type + 's_count']++;
+    p.viewer_reaction = type;
+  }
+  render();
+}
+
+function reactButtons(p){
+  return `
+    <div class="reactions">
+      <button class="react-btn ${p.viewer_reaction==='like'?'liked':''}" onclick="react('${p.id}','like')">
+        ${icon('heart','', p.viewer_reaction==='like')} ${p.likes_count}
+      </button>
+      <button class="react-btn ${p.viewer_reaction==='dislike'?'disliked':''}" onclick="react('${p.id}','dislike')">
+        ${icon('down','', p.viewer_reaction==='dislike')} ${p.dislikes_count}
+      </button>
+    </div>`;
+}
+
+function chips(p){
+  let out = '<div class="chips">';
+  if(p.location) out += `<span class="chip font-mono">📍 ${p.location}</span>`;
+  if(p.camera) out += `<span class="chip font-mono">${p.camera}</span>`;
+  if(p.lens) out += `<span class="chip font-mono">${p.lens}</span>`;
+  return out + '</div>';
+}
+
+/* ---------- pages ---------- */
+
+function renderFeed(){
+  if(photos.length === 0) return `<div class="empty"><h2 class="font-display">The feed is empty</h2><p>Be the first to publish a photo.</p></div>`;
+  const sorted = [...photos].sort((a,b)=> new Date(b.created_at) - new Date(a.created_at));
+  return sorted.map(p => {
+    const author = getUser(p.authorUsername);
+    return `
+    <article class="card">
+      <button class="card-header" onclick="viewProfile('${author.username}')">
+        ${avatarHtml(author, 36)}
+        <div class="meta">
+          <p class="name">${author.full_name}</p>
+          <p class="handle">@${author.username} · ${timeAgo(p.created_at)}</p>
+        </div>
+      </button>
+      <div class="sprocket"></div>
+      <button class="photo-btn" onclick="openPhoto('${p.id}')"><img src="${p.image_url}" /></button>
+      <div class="sprocket"></div>
+      <div class="card-body">
+        ${reactButtons(p)}
+        ${p.caption ? `<p class="caption">${p.caption}</p>` : ''}
+        ${chips(p)}
+      </div>
+    </article>
+  `}).join('');
+}
+
+function renderExplore(){
+  const sorted = [...photos].sort((a,b)=> b.likes_count - a.likes_count);
+  return `
+    <h1 class="page-title font-display">Explore</h1>
+    <div class="grid">
+      ${sorted.map(p => `
+        <button class="tile" onclick="openPhoto('${p.id}')">
+          <img src="${p.image_url}" />
+          <div class="tile-overlay font-mono">
+            <span>@${p.authorUsername}</span>
+            <span>${icon('heart')} ${p.likes_count}</span>
+          </div>
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderTrending(){
+  const today = [...photos].sort((a,b)=> b.likes_count - a.likes_count);
+  if(today.length === 0) return `<div class="empty"><h2 class="font-display">No photos yet today</h2></div>`;
+  const [top, ...rest] = today;
+  const topAuthor = getUser(top.authorUsername);
+  return `
+    <h1 class="page-title font-display">Trending today</h1>
+    <p class="page-sub">Resets at midnight. Ranked by likes on photos posted today.</p>
+    <div class="hero">
+      <div class="hero-badge font-display">#1 TODAY</div>
+      <button class="photo-btn" onclick="openPhoto('${top.id}')"><img src="${top.image_url}" /></button>
+      <div class="card-body">
+        <button class="card-header" style="padding-left:0" onclick="viewProfile('${topAuthor.username}')">
+          ${avatarHtml(topAuthor, 36)}
+          <div class="meta"><p class="name">${topAuthor.full_name}</p><p class="handle">@${topAuthor.username}</p></div>
+        </button>
+        ${top.caption ? `<p class="caption">${top.caption}</p>` : ''}
+        ${reactButtons(top)}
+      </div>
+    </div>
+    ${rest.length ? `
+      <h2 class="section-title font-display">Also trending today</h2>
+      <div class="runner-grid">
+        ${rest.map((p,i) => `
+          <button class="runner" onclick="openPhoto('${p.id}')">
+            <img src="${p.image_url}" />
+            <div class="rank-badge font-mono">#${i+2}</div>
+            <div class="runner-overlay font-mono">
+              <span>@${p.authorUsername}</span>
+              <span>${icon('heart')} ${p.likes_count}</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    ` : ''}
+  `;
+}
+
+function viewProfile(username){ route='profile'; viewedUsername = username; profileEditing=false; activePhoto=null; render(); }
+
+function renderProfile(){
+  const username = viewedUsername || currentUser.username;
+  const user = getUser(username);
+  const isOwn = username === currentUser.username;
+  const userPhotos = photos.filter(p => p.authorUsername === username);
+  const stats = { count: userPhotos.length, likes: userPhotos.reduce((a,p)=>a+p.likes_count,0) };
+
+  if(profileEditing && isOwn){
+    return `
+      <div class="profile-card" style="display:block;">
+        <form onsubmit="saveProfile(event)">
+          <input class="auth-field" name="username" value="${user.username}" placeholder="Username" />
+          <input class="auth-field" name="full_name" value="${user.full_name}" placeholder="Full name" />
+          <textarea class="auth-field" name="bio" placeholder="Bio" rows="3">${user.bio}</textarea>
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="publish-btn">Save</button>
+            <button type="button" class="edit-link" onclick="profileEditing=false; render()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="profile-card">
+      ${avatarHtml(user, 72)}
+      <div style="flex:1">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h1 class="font-display" style="margin:0; font-size:22px;">${user.full_name}</h1>
+          ${isOwn ? `<button class="edit-link" onclick="profileEditing=true; render()">Edit</button>` : ''}
+        </div>
+        <p class="handle" style="margin:2px 0 8px;">@${user.username}</p>
+        ${user.bio ? `<p style="font-size:14px; margin:0 0 10px;">${user.bio}</p>` : ''}
+        <div style="display:flex; gap:20px; font-size:14px;">
+          <span><strong>${stats.count}</strong> <span style="color:rgba(242,237,228,0.5)">photos</span></span>
+          <span><strong>${stats.likes}</strong> <span style="color:rgba(242,237,228,0.5)">likes</span></span>
+        </div>
+      </div>
+    </div>
+    ${userPhotos.length === 0 ? `<div class="empty"><p>No photos yet.</p></div>` : `
+      <div class="profile-grid">
+        ${userPhotos.map(p => `
+          <div class="profile-tile">
+            <img src="${p.image_url}" onclick="openPhoto('${p.id}')" style="cursor:pointer" />
+            ${isOwn ? `<button class="del-btn" onclick="deletePhoto('${p.id}')">${icon('trash')}</button>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `}
+  `;
+}
+
+function saveProfile(e){
+  e.preventDefault();
+  const f = e.target;
+  const newUsername = f.username.value.trim();
+  if(!/^[a-zA-Z0-9_.]{3,20}$/.test(newUsername)){ alert('Username must be 3-20 characters: letters, numbers, underscore, or dot.'); return; }
+  if(newUsername !== currentUser.username && users.some(u=>u.username===newUsername)){ alert('That username is already taken.'); return; }
+
+  const oldUsername = currentUser.username;
+  currentUser.username = newUsername;
+  currentUser.full_name = f.full_name.value.trim() || newUsername;
+  currentUser.bio = f.bio.value.trim();
+  photos.forEach(p => { if(p.authorUsername === oldUsername) p.authorUsername = newUsername; });
+
+  viewedUsername = newUsername;
+  profileEditing = false;
+  render();
+}
+
+/* ---------- photo detail modal ---------- */
+
+function openPhoto(id){ activePhoto = photos.find(p=>p.id===id); render(); }
+function closeModal(){ activePhoto = null; render(); }
+function deletePhoto(id){
+  if(!confirm('Delete this photo? This cannot be undone.')) return;
+  photos = photos.filter(p=>p.id!==id);
+  activePhoto = null;
+  render();
+}
+
+function detailModalHtml(){
+  if(!activePhoto) return '';
+  const p = activePhoto;
+  const author = getUser(p.authorUsername);
+  return `
+    <div class="overlay" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <button class="card-header" style="padding:0;" onclick="closeModal(); viewProfile('${author.username}')">
+            ${avatarHtml(author, 32)}
+            <div><p class="name">${author.full_name}</p><p class="handle">@${author.username}</p></div>
+          </button>
+          <button class="close-x" onclick="closeModal()">×</button>
+        </div>
+        <div class="modal-body" style="padding:0;">
+          <img src="${p.image_url}" style="width:100%; max-height:60vh; object-fit:contain; background:var(--bg-950); display:block;" />
+          <div style="padding:16px 20px;">
+            ${reactButtons(p)}
+            ${p.caption ? `<p class="caption">${p.caption}</p>` : ''}
+            ${chips(p)}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- upload ---------- */
+
+function openUpload(){ uploadOpen = true; uploadItems = []; render(); }
+function closeUpload(){ uploadOpen = false; render(); }
+
+function handleFiles(fileList){
+  const room = 10 - uploadItems.length;
+  const files = Array.from(fileList).filter(f=>f.type.startsWith('image/')).slice(0, room);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      uploadItems.push({ url: e.target.result, caption:'', location:'', camera:'', lens:'' });
+      render();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function updateUploadField(i, field, value){ uploadItems[i][field] = value; }
+function removeUploadItem(i){ uploadItems.splice(i,1); render(); }
+
+function publish(){
+  if(uploadItems.length === 0) return;
+  uploadItems.forEach(it => {
+    photos.unshift({
+      id: crypto.randomUUID(), authorUsername: currentUser.username,
+      caption: it.caption, location: it.location, camera: it.camera, lens: it.lens,
+      likes_count: 0, dislikes_count: 0, viewer_reaction: null,
+      created_at: new Date().toISOString(), image_url: it.url,
+    });
+  });
+  closeUpload();
+  route = 'feed';
+  render();
+}
+
+function uploadModalHtml(){
+  if(!uploadOpen) return '';
+  return `
+    <div class="overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 class="font-display" style="margin:0; font-size:20px;">Upload photos</h2>
+          <button class="close-x" onclick="closeUpload()">×</button>
+        </div>
+        <div class="modal-body">
+          ${uploadItems.length < 10 ? `
+            <div class="dropzone" onclick="document.getElementById('fileInput').click()"
+                 ondragover="event.preventDefault()" ondrop="event.preventDefault(); handleFiles(event.dataTransfer.files)">
+              <p style="margin:0 0 4px; font-size:14px;">Drag & drop photos here — or click to browse</p>
+              <p style="margin:0; font-size:12px; color:rgba(242,237,228,0.4)">Up to 10 at a time · JPG, PNG, WEBP, GIF</p>
+              <input id="fileInput" type="file" accept="image/*" multiple hidden onchange="handleFiles(this.files)" />
+            </div>
+          ` : ''}
+          <div style="margin-top:16px;">
+            ${uploadItems.map((it,i) => `
+              <div class="upload-item">
+                <img src="${it.url}" />
+                <div class="upload-fields">
+                  <input class="full" placeholder="Caption" value="${it.caption}" oninput="updateUploadField(${i},'caption',this.value)" />
+                  <input placeholder="Location" value="${it.location}" oninput="updateUploadField(${i},'location',this.value)" />
+                  <input placeholder="Camera" value="${it.camera}" oninput="updateUploadField(${i},'camera',this.value)" />
+                  <input class="full" placeholder="Lens" value="${it.lens}" oninput="updateUploadField(${i},'lens',this.value)" />
+                </div>
+                <button class="remove-x" onclick="removeUploadItem(${i})">×</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span class="font-mono" style="font-size:12px; color:rgba(242,237,228,0.4)">${uploadItems.length}/10 selected</span>
+          <button class="publish-btn" ${uploadItems.length===0?'disabled':''} onclick="publish()">Publish (${uploadItems.length})</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- shell + router ---------- */
+
+function go(r){ route = r; activePhoto = null; if(r!=='profile') viewedUsername = null; render(); }
+
+function render(){
+  if(!currentUser){
+    document.getElementById('app').innerHTML = renderAuth();
+    return;
+  }
+
+  const pages = { feed: renderFeed, explore: renderExplore, trending: renderTrending, profile: renderProfile };
+
+  document.getElementById('app').innerHTML = `
+    <aside class="sidebar">
+      <div class="logo-row">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <circle cx="13" cy="13" r="12" stroke="#e8a33d" stroke-width="1.5"/>
+          <path d="M13 4 L13 13 L20 17" stroke="#e8a33d" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="13" cy="13" r="3" fill="#c2493f"/>
+        </svg>
+        <span class="font-display" style="font-size:20px;">Aperture</span>
+      </div>
+      <button class="nav-item ${route==='feed'?'active':''}" onclick="go('feed')">${icon('feed')} Feed</button>
+      <button class="nav-item ${route==='explore'?'active':''}" onclick="go('explore')">${icon('explore')} Explore</button>
+      <button class="nav-item ${route==='trending'?'active':''}" onclick="go('trending')">${icon('trending')} Trending</button>
+      <button class="upload-btn" onclick="openUpload()">${icon('plus')} Upload</button>
+      <div class="sidebar-footer">
+        <button class="profile-row" style="width:100%; border:none; background:none; text-align:left;" onclick="viewProfile('${currentUser.username}')">
+          ${avatarHtml(currentUser, 32)}
+          <div class="meta">
+            <p class="name">${currentUser.full_name}</p>
+            <p class="handle">@${currentUser.username}</p>
+          </div>
+        </button>
+        <button class="logout-btn" onclick="logout()">Sign out</button>
+      </div>
+    </aside>
+
+    <header class="topbar">
+      <div class="logo-row" style="margin:0;">
+        <svg width="22" height="22" viewBox="0 0 26 26" fill="none">
+          <circle cx="13" cy="13" r="12" stroke="#e8a33d" stroke-width="1.5"/>
+          <path d="M13 4 L13 13 L20 17" stroke="#e8a33d" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="13" cy="13" r="3" fill="#c2493f"/>
+        </svg>
+        <span class="font-display" style="font-size:17px;">Aperture</span>
+      </div>
+      <button class="upload-btn" style="margin:0; padding:8px;" onclick="openUpload()">${icon('plus')}</button>
+    </header>
+
+    <main class="${route==='profile'?'':'wide'}">
+      ${pages[route]()}
+    </main>
+
+    <nav class="bottombar">
+      <button class="${route==='feed'?'active':''}" onclick="go('feed')">${icon('feed')}Feed</button>
+      <button class="${route==='explore'?'active':''}" onclick="go('explore')">${icon('explore')}Explore</button>
+      <button class="${route==='trending'?'active':''}" onclick="go('trending')">${icon('trending')}Trending</button>
+      <button class="${route==='profile'?'active':''}" onclick="viewProfile('${currentUser.username}')">
+        ${avatarHtml(currentUser, 20)}Profile
+      </button>
+    </nav>
+
+    ${detailModalHtml()}
+    ${uploadModalHtml()}
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
